@@ -230,7 +230,7 @@ func NewConfigOptions() *configOptions {
 				rawValue:        "0",
 				valueType:       boolType,
 			},
-			"FETCH_VIA_CURL_CONFIG_FILE": {
+			"FEED_QUIRKS_CONFIG_FILE": {
 				parsedStringValue: "",
 				rawValue:          "",
 				valueType:         stringType,
@@ -836,15 +836,15 @@ func (c *configOptions) FetcherAllowPrivateFeedProxy() bool {
 	return c.options["FETCHER_ALLOW_PRIVATE_FEED_PROXY"].parsedBoolValue
 }
 
-// FetchViaCurlConfigFile returns the path of the optional JSON file listing
-// hosts and feed URLs to fetch with curl before trying the Go fetcher. It is
-// a local-fork option: the list lives in a file, not in the database, so the
-// upstream schema is unchanged. An empty value disables the feature.
-func (c *configOptions) FetchViaCurlConfigFile() string {
+// FeedQuirksConfigFile returns the path of the optional JSON file holding
+// per-feed fetch quirks (see internal/reader/fetcher/feed_quirks.go). It is
+// a local-fork option: the quirks live in a file, not in the database, so
+// the upstream schema is unchanged. An empty value disables the feature.
+func (c *configOptions) FeedQuirksConfigFile() string {
 	if c == nil {
 		return ""
 	}
-	return c.options["FETCH_VIA_CURL_CONFIG_FILE"].parsedStringValue
+	return c.options["FEED_QUIRKS_CONFIG_FILE"].parsedStringValue
 }
 
 func (c *configOptions) IntegrationAllowPrivateNetworks() bool {

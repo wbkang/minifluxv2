@@ -20,6 +20,7 @@ import (
 	"time"
 
 	"miniflux.app/v2/internal/config"
+	"miniflux.app/v2/internal/model"
 	"miniflux.app/v2/internal/proxyrotator"
 	"miniflux.app/v2/internal/urllib"
 
@@ -60,6 +61,9 @@ type RequestBuilder struct {
 	disableCompression bool
 	proxyRotator       *proxyrotator.ProxyRotator
 	feedProxyURL       string
+	feedID             int64
+	feedURL            string
+	fetchViaCurl       bool
 }
 
 func NewRequestBuilder() *RequestBuilder {
@@ -127,6 +131,25 @@ func (r *RequestBuilder) WithUsernameAndPassword(username, password string) *Req
 	return r
 }
 
+// WithFeed declares which feed this builder fetches for, so feed quirks
+// (see feed_quirks.go) can match rules by feed ID and feed URL even when
+// the requested URL is something else (an entry page, an icon, ...).
+func (r *RequestBuilder) WithFeed(feed *model.Feed) *RequestBuilder {
+	if feed != nil {
+		r.feedID = feed.ID
+		r.feedURL = feed.FeedURL
+	}
+	return r
+}
+
+// WithFeedIdentity is WithFeed for callers that have a feed URL but no
+// feed model yet (feed creation, subscription discovery).
+func (r *RequestBuilder) WithFeedIdentity(feedID int64, feedURL string) *RequestBuilder {
+	r.feedID = feedID
+	r.feedURL = feedURL
+	return r
+}
+
 func (r *RequestBuilder) WithProxyRotator(proxyRotator *proxyrotator.ProxyRotator) *RequestBuilder {
 	r.proxyRotator = proxyRotator
 	return r
@@ -173,6 +196,13 @@ func (r *RequestBuilder) WithoutCompression() *RequestBuilder {
 }
 
 func (r *RequestBuilder) ExecuteRequest(requestURL string) (*http.Response, error) {
+	// Per-feed quirks from the optional JSON config file override the
+	// database settings this builder was configured with. This is the
+	// single point every fetch goes through, so all quirks apply here
+	// (and, for model-consumed settings, in ApplyFeedQuirks).
+	parsedRequestURL, _ := url.Parse(requestURL)
+	r.applyFeedQuirks(resolveFeedQuirks(r.feedID, r.feedURL, parsedRequestURL))
+
 	var clientProxyURL *url.URL
 	proxySource := proxySourceNone
 
@@ -336,15 +366,15 @@ func (r *RequestBuilder) ExecuteRequest(requestURL string) (*http.Response, erro
 		slog.Bool("disable_http2", r.disableHTTP2),
 	))
 
-	// Hosts and feed URLs listed in the optional fetch-via-curl JSON
-	// config file are fetched with curl right away, skipping the Go
-	// request that is known to be challenged for those sites. If the
-	// curl fetch fails, fall through to the normal Go fetch below.
-	if fetchViaCurlFirst(req.URL) {
+	// Feeds whose matched quirks set fetch_via_curl are fetched with
+	// curl right away, skipping the Go request that is known to be
+	// challenged for those sites. If the curl fetch fails, fall through
+	// to the normal Go fetch below.
+	if r.fetchViaCurl {
 		if curlResponse, ok := r.executeCurlFallback(req, clientProxyURL, allowPrivateNetworks); ok {
 			return curlResponse, nil
 		}
-		slog.Debug("curl-first fetch failed, falling back to the Go fetcher",
+		slog.Debug("fetch-via-curl fetch failed, falling back to the Go fetcher",
 			slog.String("request_url", req.URL.String()))
 	}
 

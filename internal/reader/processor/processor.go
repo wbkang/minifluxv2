@@ -25,6 +25,10 @@ import (
 
 // ProcessFeedEntries downloads original web page for entries and apply filters.
 func ProcessFeedEntries(store *storage.Storage, feed *model.Feed, userID int64, forceRefresh bool) {
+	// Per-feed quirks override the database settings, including the
+	// crawler flag consulted while processing entries below.
+	fetcher.ApplyFeedQuirks(feed)
+
 	var filteredEntries model.Entries
 
 	user, storeErr := store.UserByID(userID)
@@ -59,7 +63,8 @@ func ProcessFeedEntries(store *storage.Storage, feed *model.Feed, userID int64, 
 		WithCustomApplicationProxyURL(config.Opts.HTTPClientProxyURL()).
 		UseCustomApplicationProxyURL(feed.FetchViaProxy).
 		IgnoreTLSErrors(feed.AllowSelfSignedCertificates).
-		DisableHTTP2(feed.DisableHTTP2)
+		DisableHTTP2(feed.DisableHTTP2).
+		WithFeed(feed)
 
 	// Processing older entries first ensures that their creation timestamp is lower than newer entries.
 	for _, entry := range slices.Backward(feed.Entries) {
@@ -190,7 +195,8 @@ func ProcessEntryWebPage(feed *model.Feed, entry *model.Entry, user *model.User)
 		WithCustomApplicationProxyURL(config.Opts.HTTPClientProxyURL()).
 		UseCustomApplicationProxyURL(feed.FetchViaProxy).
 		IgnoreTLSErrors(feed.AllowSelfSignedCertificates).
-		DisableHTTP2(feed.DisableHTTP2)
+		DisableHTTP2(feed.DisableHTTP2).
+		WithFeed(feed)
 
 	webpageBaseURL, extractedContent, scraperErr := scraper.ScrapeWebsite(
 		requestBuilder,

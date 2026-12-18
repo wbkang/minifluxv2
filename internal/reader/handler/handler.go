@@ -130,7 +130,8 @@ func CreateFeed(store *storage.Storage, userID int64, feedCreationRequest *model
 		WithCustomApplicationProxyURL(config.Opts.HTTPClientProxyURL()).
 		UseCustomApplicationProxyURL(feedCreationRequest.FetchViaProxy).
 		IgnoreTLSErrors(feedCreationRequest.AllowSelfSignedCertificates).
-		DisableHTTP2(feedCreationRequest.DisableHTTP2)
+		DisableHTTP2(feedCreationRequest.DisableHTTP2).
+		WithFeedIdentity(0, feedCreationRequest.FeedURL)
 
 	responseHandler := fetcher.NewResponseHandler(requestBuilder.ExecuteRequest(feedCreationRequest.FeedURL))
 	defer responseHandler.Close()
@@ -226,6 +227,11 @@ func RefreshFeed(store *storage.Storage, userID, feedID int64, forceRefresh bool
 		}
 	}
 
+	// Per-feed quirks from the optional JSON config file override the
+	// database settings for this refresh, including the crawler flag
+	// consulted below and by the entry processor.
+	fetcher.ApplyFeedQuirks(originalFeed)
+
 	originalFeed.CheckedNow()
 	originalFeed.ScheduleNextCheck(weeklyEntryCount, time.Duration(0))
 
@@ -239,7 +245,8 @@ func RefreshFeed(store *storage.Storage, userID, feedID int64, forceRefresh bool
 		WithCustomApplicationProxyURL(config.Opts.HTTPClientProxyURL()).
 		UseCustomApplicationProxyURL(originalFeed.FetchViaProxy).
 		IgnoreTLSErrors(originalFeed.AllowSelfSignedCertificates).
-		DisableHTTP2(originalFeed.DisableHTTP2)
+		DisableHTTP2(originalFeed.DisableHTTP2).
+		WithFeed(originalFeed)
 
 	ignoreHTTPCache := originalFeed.IgnoreHTTPCache || forceRefresh
 	if !ignoreHTTPCache {

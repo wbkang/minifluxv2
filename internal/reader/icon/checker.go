@@ -26,6 +26,8 @@ func NewIconChecker(store *storage.Storage, feed *model.Feed) *iconChecker {
 }
 
 func (c *iconChecker) UpdateOrCreateFeedIcon() {
+	fetcher.ApplyFeedQuirks(c.feed)
+
 	requestBuilder := fetcher.NewRequestBuilder().
 		WithUserAgent(c.feed.UserAgent, config.Opts.HTTPClientUserAgent()).
 		WithCookie(c.feed.Cookie, c.feed.FeedURL).
@@ -35,7 +37,8 @@ func (c *iconChecker) UpdateOrCreateFeedIcon() {
 		WithCustomApplicationProxyURL(config.Opts.HTTPClientProxyURL()).
 		UseCustomApplicationProxyURL(c.feed.FetchViaProxy).
 		IgnoreTLSErrors(c.feed.AllowSelfSignedCertificates).
-		DisableHTTP2(c.feed.DisableHTTP2)
+		DisableHTTP2(c.feed.DisableHTTP2).
+		WithFeed(c.feed)
 
 	iconFinder := newIconFinder(requestBuilder, c.feed.SiteURL, c.feed.IconURL)
 	if icon, err := iconFinder.findIcon(); err != nil {
