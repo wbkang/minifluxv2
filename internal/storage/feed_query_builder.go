@@ -78,6 +78,20 @@ func (f *feedQueryBuilder) WithSorting(column, direction string) *feedQueryBuild
 	return f
 }
 
+// WithSortingExpression adds a raw SQL sort expression, for example a
+// boolean expression such as "(f.parsing_error_count > 0)". The expression
+// is inserted verbatim, so callers must only pass constant expressions.
+func (f *feedQueryBuilder) WithSortingExpression(expression, direction string) *feedQueryBuilder {
+	switch {
+	case strings.EqualFold(direction, "ASC"):
+		f.sortExpressions = append(f.sortExpressions, expression+" ASC")
+	case strings.EqualFold(direction, "DESC"):
+		f.sortExpressions = append(f.sortExpressions, expression+" DESC")
+	}
+
+	return f
+}
+
 // WithLimit set the limit.
 func (f *feedQueryBuilder) WithLimit(limit int) *feedQueryBuilder {
 	f.limit = limit

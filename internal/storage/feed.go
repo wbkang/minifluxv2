@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"sort"
+	"strings"
 	"time"
 
 	"miniflux.app/v2/internal/config"
@@ -23,13 +24,13 @@ func (l byStateAndName) Less(i, j int) bool {
 	if l.f[i].Disabled != l.f[j].Disabled {
 		return l.f[j].Disabled
 	}
-	if l.f[i].ParsingErrorCount != l.f[j].ParsingErrorCount {
-		return l.f[i].ParsingErrorCount > l.f[j].ParsingErrorCount
+	// feeds with parsing errors go last within their enabled/disabled group
+	iHasError := l.f[i].ParsingErrorCount > 0
+	jHasError := l.f[j].ParsingErrorCount > 0
+	if iHasError != jHasError {
+		return !iHasError
 	}
-	if l.f[i].UnreadCount != l.f[j].UnreadCount {
-		return l.f[i].UnreadCount > l.f[j].UnreadCount
-	}
-	return l.f[i].Title < l.f[j].Title
+	return strings.ToLower(l.f[i].Title) < strings.ToLower(l.f[j].Title)
 }
 
 // FeedExists checks if the given feed exists. The returned error is
@@ -136,6 +137,8 @@ func (s *Storage) CountAllFeedsWithErrors() (int, error) {
 // Feeds returns all feeds that belong to the given user.
 func (s *Storage) Feeds(userID int64) (model.Feeds, error) {
 	return s.NewFeedQueryBuilder(userID).
+		WithSorting("disabled", "asc").
+		WithSortingExpression("(f.parsing_error_count > 0)", "asc").
 		WithSorting(model.DefaultFeedSorting, model.DefaultFeedSortingDirection).
 		GetFeeds()
 }
@@ -153,6 +156,8 @@ func getFeedsSorted(builder *feedQueryBuilder) (model.Feeds, error) {
 func (s *Storage) FeedsWithCounters(userID int64) (model.Feeds, error) {
 	return getFeedsSorted(s.NewFeedQueryBuilder(userID).
 		WithCounters().
+		WithSorting("disabled", "asc").
+		WithSortingExpression("(f.parsing_error_count > 0)", "asc").
 		WithSorting(model.DefaultFeedSorting, model.DefaultFeedSortingDirection))
 }
 
@@ -170,6 +175,8 @@ func (s *Storage) FeedsByCategoryWithCounters(userID, categoryID int64) (model.F
 	return getFeedsSorted(s.NewFeedQueryBuilder(userID).
 		WithCategoryID(categoryID).
 		WithCounters().
+		WithSorting("disabled", "asc").
+		WithSortingExpression("(f.parsing_error_count > 0)", "asc").
 		WithSorting(model.DefaultFeedSorting, model.DefaultFeedSortingDirection))
 }
 

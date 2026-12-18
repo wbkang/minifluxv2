@@ -16,8 +16,8 @@ const (
 	SchedulerRoundRobin     = "round_robin"
 	SchedulerEntryFrequency = "entry_frequency"
 	// Default settings for the feed query builder
-	DefaultFeedSorting          = "parsing_error_count"
-	DefaultFeedSortingDirection = "desc"
+	DefaultFeedSorting          = "title"
+	DefaultFeedSortingDirection = "asc"
 )
 
 // Feed represents a feed in the application.
