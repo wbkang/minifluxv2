@@ -147,7 +147,14 @@ func (r *RequestBuilder) executeCurlFallback(originalRequest *http.Request, prox
 
 	body, err := os.ReadFile(bodyPath)
 	if err != nil {
-		return nil, false
+		// curl does not write the -o body file at all for a 304 response.
+		// A 304 has no body by definition, so treat the missing file as an
+		// empty body instead of giving up on the fallback.
+		if statusCode == http.StatusNotModified && os.IsNotExist(err) {
+			body = []byte{}
+		} else {
+			return nil, false
+		}
 	}
 	if statusCode == http.StatusOK && len(body) == 0 {
 		return nil, false
