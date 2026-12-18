@@ -146,7 +146,7 @@ func (s *Storage) Feeds(userID int64) (model.Feeds, error) {
 		WithSorting("disabled", "asc").
 		WithSortingExpression("(NOT EXISTS (SELECT 1 FROM entries e WHERE e.feed_id = f.id AND e.user_id = f.user_id AND e.status = 'unread'))", "asc").
 		WithSortingExpression("(f.parsing_error_count > 0)", "asc").
-		WithSorting(model.DefaultFeedSorting, model.DefaultFeedSortingDirection).
+		WithSortingExpression("lower(f.title)", model.DefaultFeedSortingDirection).
 		GetFeeds()
 }
 
@@ -166,7 +166,7 @@ func (s *Storage) FeedsWithCounters(userID int64) (model.Feeds, error) {
 		WithSorting("disabled", "asc").
 		WithSortingExpression("(NOT EXISTS (SELECT 1 FROM entries e WHERE e.feed_id = f.id AND e.user_id = f.user_id AND e.status = 'unread'))", "asc").
 		WithSortingExpression("(f.parsing_error_count > 0)", "asc").
-		WithSorting(model.DefaultFeedSorting, model.DefaultFeedSortingDirection))
+		WithSortingExpression("lower(f.title)", model.DefaultFeedSortingDirection))
 }
 
 // FetchCounters returns the per-feed read and unread entry counts for the given user.
@@ -186,7 +186,7 @@ func (s *Storage) FeedsByCategoryWithCounters(userID, categoryID int64) (model.F
 		WithSorting("disabled", "asc").
 		WithSortingExpression("(NOT EXISTS (SELECT 1 FROM entries e WHERE e.feed_id = f.id AND e.user_id = f.user_id AND e.status = 'unread'))", "asc").
 		WithSortingExpression("(f.parsing_error_count > 0)", "asc").
-		WithSorting(model.DefaultFeedSorting, model.DefaultFeedSortingDirection))
+		WithSortingExpression("lower(f.title)", model.DefaultFeedSortingDirection))
 }
 
 // WeeklyFeedEntryCount returns the weekly entry count for a feed.

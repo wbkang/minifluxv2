@@ -119,8 +119,12 @@ func (f *feedQueryBuilder) buildSorting() string {
 		parts += " ORDER BY " + strings.Join(f.sortExpressions, ", ")
 	}
 
+	// The sort expressions of the feed list queries end with the
+	// case-insensitive title term lower(f.title). The plain title term
+	// appended here is only a deterministic tiebreak for titles that
+	// differ solely by case.
 	if len(parts) > 0 {
-		parts += ", lower(f.title) ASC"
+		parts += ", f.title ASC"
 	}
 
 	if f.limit > 0 {
