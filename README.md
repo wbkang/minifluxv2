@@ -6,6 +6,26 @@ It's simple, fast, lightweight and super easy to install.
 
 Official website: <https://miniflux.app>
 
+Local fork changes (wbk-local)
+------------------------------
+
+This tree is Woongbin's local fork of Miniflux v2.3.5. It contains three local functional changes, each in its own commit:
+
+- **Errors last:** Feed lists sort feeds with parsing errors after feeds without errors, rather than putting error feeds first. Disabled feeds remain last, and title is the tiebreaker.
+- **Curl fallback:** When the Go fetcher receives a Cloudflare challenge, it retries the request with the system `curl` executable and passes a successful response to the normal feed parser. If curl does not return HTTP 200 or 304, the original response and error are retained.
+- **Curl-first JSON config:** The optional `FETCH_VIA_CURL_CONFIG_FILE` setting names a JSON file listing hosts or feed URL prefixes to fetch with curl before trying the Go fetcher. Host matching is case-insensitive, and feed URL matching is by prefix. The file is reloaded when it changes, so edits do not require a restart. If curl fails, fetching falls through to the normal Go request. An unset setting or a missing or malformed file disables curl-first fetching without preventing startup.
+
+The JSON file has this shape:
+
+```json
+{
+  "hosts": ["www.bleepingcomputer.com"],
+  "feed_urls": []
+}
+```
+
+The production file is `~/src/miniflux/fetch-via-curl.json` on wbk-zotac. The full running record of the fork is in sections 9-11 of `~/src/miniflux/tasks.md` on wbk-zotac, and the related vault note is `linux-admin/miniflux.md` in Woongbin's Obsidian vault.
+
 Features
 --------
 
