@@ -230,6 +230,11 @@ func NewConfigOptions() *configOptions {
 				rawValue:        "0",
 				valueType:       boolType,
 			},
+			"FETCH_VIA_CURL_CONFIG_FILE": {
+				parsedStringValue: "",
+				rawValue:          "",
+				valueType:         stringType,
+			},
 			"FETCH_BILIBILI_WATCH_TIME": {
 				parsedBoolValue: false,
 				rawValue:        "0",
@@ -829,6 +834,17 @@ func (c *configOptions) FetcherAllowPrivateNetworks() bool {
 
 func (c *configOptions) FetcherAllowPrivateFeedProxy() bool {
 	return c.options["FETCHER_ALLOW_PRIVATE_FEED_PROXY"].parsedBoolValue
+}
+
+// FetchViaCurlConfigFile returns the path of the optional JSON file listing
+// hosts and feed URLs to fetch with curl before trying the Go fetcher. It is
+// a local-fork option: the list lives in a file, not in the database, so the
+// upstream schema is unchanged. An empty value disables the feature.
+func (c *configOptions) FetchViaCurlConfigFile() string {
+	if c == nil {
+		return ""
+	}
+	return c.options["FETCH_VIA_CURL_CONFIG_FILE"].parsedStringValue
 }
 
 func (c *configOptions) IntegrationAllowPrivateNetworks() bool {

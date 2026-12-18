@@ -336,6 +336,18 @@ func (r *RequestBuilder) ExecuteRequest(requestURL string) (*http.Response, erro
 		slog.Bool("disable_http2", r.disableHTTP2),
 	))
 
+	// Hosts and feed URLs listed in the optional fetch-via-curl JSON
+	// config file are fetched with curl right away, skipping the Go
+	// request that is known to be challenged for those sites. If the
+	// curl fetch fails, fall through to the normal Go fetch below.
+	if fetchViaCurlFirst(req.URL) {
+		if curlResponse, ok := r.executeCurlFallback(req, clientProxyURL, allowPrivateNetworks); ok {
+			return curlResponse, nil
+		}
+		slog.Debug("curl-first fetch failed, falling back to the Go fetcher",
+			slog.String("request_url", req.URL.String()))
+	}
+
 	response, err := client.Do(req)
 	if err == nil && isCloudflareChallengeResponse(response) {
 		// Cloudflare fingerprints the Go TLS/HTTP stack and answers some
