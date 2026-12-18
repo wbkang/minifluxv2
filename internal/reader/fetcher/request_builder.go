@@ -336,7 +336,19 @@ func (r *RequestBuilder) ExecuteRequest(requestURL string) (*http.Response, erro
 		slog.Bool("disable_http2", r.disableHTTP2),
 	))
 
-	return client.Do(req)
+	response, err := client.Do(req)
+	if err == nil && isCloudflareChallengeResponse(response) {
+		// Cloudflare fingerprints the Go TLS/HTTP stack and answers some
+		// feeds with a challenge page even though the same URL works from
+		// a browser or curl on the same host. Retry this single request
+		// with curl before reporting the challenge to the caller.
+		if fallbackResponse, ok := r.executeCurlFallback(req, clientProxyURL, allowPrivateNetworks); ok {
+			response.Body.Close()
+			return fallbackResponse, nil
+		}
+	}
+
+	return response, err
 }
 
 // isSameSite reports whether host and siteHost are the same host, or share the

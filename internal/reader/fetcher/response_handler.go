@@ -233,13 +233,19 @@ func (r *ResponseHandler) LocalizedError() *locale.LocalizedErrorWrapper {
 // relies on response headers only (no body read) to keep the check cheap and
 // to run before ReadBody is called.
 func (r *ResponseHandler) isCloudflareChallenge() bool {
-	if r.httpResponse == nil {
+	return isCloudflareChallengeResponse(r.httpResponse)
+}
+
+// isCloudflareChallengeResponse is the response-level form of
+// isCloudflareChallenge, usable before a ResponseHandler is created.
+func isCloudflareChallengeResponse(httpResponse *http.Response) bool {
+	if httpResponse == nil {
 		return false
 	}
 
-	return r.httpResponse.StatusCode == http.StatusForbidden &&
-		strings.EqualFold(r.httpResponse.Header.Get("cf-mitigated"), "challenge") &&
-		strings.HasPrefix(strings.ToLower(r.ContentType()), "text/html")
+	return httpResponse.StatusCode == http.StatusForbidden &&
+		strings.EqualFold(httpResponse.Header.Get("cf-mitigated"), "challenge") &&
+		strings.HasPrefix(strings.ToLower(httpResponse.Header.Get("Content-Type")), "text/html")
 }
 
 func isNetworkError(err error) bool {
