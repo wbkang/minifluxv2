@@ -49,21 +49,22 @@ const (
 )
 
 type RequestBuilder struct {
-	headers            http.Header
-	cookie             string
-	cookieSiteHost     string
-	clientProxyURL     *url.URL
-	clientTimeout      time.Duration
-	useClientProxy     bool
-	withoutRedirects   bool
-	ignoreTLSErrors    bool
-	disableHTTP2       bool
-	disableCompression bool
-	proxyRotator       *proxyrotator.ProxyRotator
-	feedProxyURL       string
-	feedID             int64
-	feedURL            string
-	fetchViaCurl       bool
+	headers              http.Header
+	cookie               string
+	cookieSiteHost       string
+	clientProxyURL       *url.URL
+	clientTimeout        time.Duration
+	useClientProxy       bool
+	withoutRedirects     bool
+	ignoreTLSErrors      bool
+	disableHTTP2         bool
+	disableCompression   bool
+	proxyRotator         *proxyrotator.ProxyRotator
+	feedProxyURL         string
+	feedID               int64
+	feedURL              string
+	fetchViaCurl         bool
+	allowPrivateNetworks bool
 }
 
 func NewRequestBuilder() *RequestBuilder {
@@ -248,15 +249,35 @@ func (r *RequestBuilder) ExecuteRequest(requestURL string) (*http.Response, erro
 	// This eliminates TOCTOU / DNS-rebinding vulnerabilities: the resolved IP
 	// that is checked is exactly the IP that will be connected to.
 	allowPrivateNetworks := config.Opts == nil || config.Opts.FetcherAllowPrivateNetworks()
+
+	// The allow_private_networks feed quirk grants a destination-bound
+	// exception instead of the global one: private connections are allowed
+	// only to the origin and path subtree of this feed's own URL, enforced
+	// at the dial level here and at the URL level in CheckRedirect below
+	// (see private_network_bound.go). The bound is derived from the feed
+	// URL, or from the request URL when the builder has no feed identity.
+	var privateBound *privateNetworkBound
+	if !allowPrivateNetworks && r.allowPrivateNetworks {
+		boundSource := r.feedURL
+		if boundSource == "" {
+			boundSource = requestURL
+		}
+		privateBound = newPrivateNetworkBound(boundSource)
+	}
+
 	if !allowPrivateNetworks {
 		directDialer.Control = func(network, address string, c syscall.RawConn) error {
-			host, _, err := net.SplitHostPort(address)
+			host, port, err := net.SplitHostPort(address)
 			if err != nil {
 				return err
 			}
 
 			ip := net.ParseIP(host)
 			if urllib.IsNonPublicIP(ip) {
+				if privateBound != nil && privateBound.allowsDialAddress(ip, port) {
+					return nil
+				}
+
 				return fmt.Errorf("%w %q", ErrPrivateNetworkHost, host)
 			}
 
@@ -327,6 +348,13 @@ func (r *RequestBuilder) ExecuteRequest(requestURL string) (*http.Response, erro
 		client.CheckRedirect = func(req *http.Request, via []*http.Request) error {
 			return http.ErrUseLastResponse
 		}
+	} else if privateBound != nil {
+		// The dial check alone cannot see request paths, so the bound is
+		// also validated on every redirect target: a chain that starts at
+		// the bound destination must stay within it.
+		client.CheckRedirect = func(req *http.Request, via []*http.Request) error {
+			return privateBound.validateRedirect(parsedRequestURL, req.URL)
+		}
 	}
 
 	client.Transport = transport
@@ -366,12 +394,18 @@ func (r *RequestBuilder) ExecuteRequest(requestURL string) (*http.Response, erro
 		slog.Bool("disable_http2", r.disableHTTP2),
 	))
 
+	// The curl fallback receives the global private-network permission,
+	// or the quirk permission when this request is the bound destination
+	// itself. Curl redirect targets are not pre-checked (see
+	// curl_fallback.go), so the permission extends no further than that.
+	curlAllowPrivateNetworks := allowPrivateNetworks || (privateBound != nil && privateBound.allowsURL(parsedRequestURL))
+
 	// Feeds whose matched quirks set fetch_via_curl are fetched with
 	// curl right away, skipping the Go request that is known to be
 	// challenged for those sites. If the curl fetch fails, fall through
 	// to the normal Go fetch below.
 	if r.fetchViaCurl {
-		if curlResponse, ok := r.executeCurlFallback(req, clientProxyURL, allowPrivateNetworks); ok {
+		if curlResponse, ok := r.executeCurlFallback(req, clientProxyURL, curlAllowPrivateNetworks); ok {
 			return curlResponse, nil
 		}
 		slog.Debug("fetch-via-curl fetch failed, falling back to the Go fetcher",
@@ -384,7 +418,7 @@ func (r *RequestBuilder) ExecuteRequest(requestURL string) (*http.Response, erro
 		// feeds with a challenge page even though the same URL works from
 		// a browser or curl on the same host. Retry this single request
 		// with curl before reporting the challenge to the caller.
-		if fallbackResponse, ok := r.executeCurlFallback(req, clientProxyURL, allowPrivateNetworks); ok {
+		if fallbackResponse, ok := r.executeCurlFallback(req, clientProxyURL, curlAllowPrivateNetworks); ok {
 			response.Body.Close()
 			return fallbackResponse, nil
 		}

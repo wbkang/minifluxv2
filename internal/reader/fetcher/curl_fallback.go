@@ -47,7 +47,9 @@ var curlBinary = "curl"
 // Unlike the Go transport, curl does not benefit from the dialer-level
 // private-network check. As a partial guard, when private networks are
 // disallowed the fallback refuses to run if the request host resolves to a
-// non-public address. Redirect targets are not pre-checked.
+// non-public address, unless the caller passes the allow_private_networks
+// quirk permission for a request inside that quirk's destination bound.
+// Redirect targets are not pre-checked.
 func (r *RequestBuilder) executeCurlFallback(originalRequest *http.Request, proxyURL *url.URL, allowPrivateNetworks bool) (*http.Response, bool) {
 	requestURL := originalRequest.URL
 	if requestURL.Scheme != "http" && requestURL.Scheme != "https" {

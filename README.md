@@ -9,12 +9,12 @@ Official website: <https://miniflux.app>
 Local fork changes (wbk-local)
 ------------------------------
 
-This tree is Woongbin's local fork of Miniflux v2.3.5. It contains four local functional changes, each in its own commit:
+This tree is Woongbin's local fork of Miniflux v2.3.5. It contains five local functional changes, each in its own commit:
 
 - **Errors last:** Feed lists sort feeds with parsing errors after feeds without errors, rather than putting error feeds first. Disabled feeds remain last, and title is the tiebreaker.
 - **Unread first:** Feed lists sort feeds with unread entries before fully read feeds. Combined with the errors-last change, the full ordering is: enabled feeds first, then feeds with unread entries, then feeds without parsing errors, then title as the tiebreaker.
 - **Curl fallback:** When the Go fetcher receives a Cloudflare challenge, it retries the request with the system `curl` executable and passes a successful response to the normal feed parser. If curl does not return HTTP 200 or 304, the original response and error are retained.
-- **Feed quirks JSON config:** The optional `FEED_QUIRKS_CONFIG_FILE` setting names a JSON file of per-feed fetch quirks: a general config override for feeds whose database settings are not enough. The file holds a list of rules; each rule has a `match` object and a `quirks` object. A rule matches when all of its present match keys match: `feed_id` (the feed's database ID), `host` (the feed or request hostname, case-insensitive), and `feed_url_prefix`. Rules are evaluated in file order and merged per key, so a later rule overrides an earlier one key by key: a broad host rule can set defaults and a specific feed rule can refine them. The quirks keys mirror the per-feed fetch settings (`user_agent`, `cookie`, `disable_http2`, `crawler`, `fetch_via_proxy`, `proxy_url`) plus `fetch_via_curl`, which fetches with the system `curl` before trying the Go fetcher; matched quirks override the feed's database settings for that fetch. The file is reloaded when it changes, so edits do not require a restart. If a curl fetch fails, fetching falls through to the normal Go request. An unset setting or a missing or malformed file disables quirks without preventing startup.
+- **Feed quirks JSON config:** The optional `FEED_QUIRKS_CONFIG_FILE` setting names a JSON file of per-feed fetch quirks: a general config override for feeds whose database settings are not enough. The file holds a list of rules; each rule has a `match` object and a `quirks` object. A rule matches when all of its present match keys match: `feed_id` (the feed's database ID), `host` (the feed or request hostname, case-insensitive), and `feed_url_prefix`. Rules are evaluated in file order and merged per key, so a later rule overrides an earlier one key by key: a broad host rule can set defaults and a specific feed rule can refine them. The quirks keys mirror the per-feed fetch settings (`user_agent`, `cookie`, `disable_http2`, `crawler`, `fetch_via_proxy`, `proxy_url`) plus `fetch_via_curl`, which fetches with the system `curl` before trying the Go fetcher, and `allow_private_networks`, which lets one feed fetch a private-network destination without the global `FETCHER_ALLOW_PRIVATE_NETWORKS` switch: the permission is bound to the feed's own URL, so only requests staying within that URL's origin (scheme, host, port) and path subtree may reach a private address, and every redirect in the chain is checked against the same bound; matched quirks override the feed's database settings for that fetch. The file is reloaded when it changes, so edits do not require a restart. If a curl fetch fails, fetching falls through to the normal Go request. An unset setting or a missing or malformed file disables quirks without preventing startup.
 
 The JSON file has this shape:
 
@@ -33,7 +33,7 @@ The JSON file has this shape:
 }
 ```
 
-The production file is `~/src/miniflux/feed-quirks.json` on wbk-zotac. The full running record of the fork is in sections 9-13 of `~/src/miniflux/tasks.md` on wbk-zotac, and the related vault note is `linux-admin/miniflux.md` in Woongbin's Obsidian vault.
+The production file is `~/src/miniflux/feed-quirks.json` on wbk-zotac. The full running record of the fork is in sections 9-17 of `~/src/miniflux/tasks.md` on wbk-zotac, and the related vault note is `linux-admin/miniflux.md` in Woongbin's Obsidian vault.
 
 Features
 --------

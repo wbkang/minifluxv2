@@ -45,6 +45,13 @@ import (
 // later matching rule overrides an earlier one key by key. A broad host
 // rule can set defaults and a specific feed_id rule can refine them.
 //
+// One key does not mirror a database setting: "allow_private_networks"
+// relaxes the fetcher's private-network refusal for a single destination
+// only, the origin and path subtree of the feed's own feed URL (see
+// private_network_bound.go). It exists so a feed served by a local
+// producer (for example an RSS adapter on 127.0.0.1) can be fetched
+// without enabling FETCHER_ALLOW_PRIVATE_NETWORKS for every feed.
+//
 // To add a new quirk key: add a pointer field to feedQuirks with its JSON
 // name (a pointer distinguishes "not set" from an explicit false/empty
 // value, which the per-key merge and the database override both rely on),
@@ -65,13 +72,14 @@ import (
 // feedQuirks is one rule's quirks object. Every field is a pointer so an
 // absent key can be told apart from an explicit zero value.
 type feedQuirks struct {
-	FetchViaCurl  *bool   `json:"fetch_via_curl"`
-	UserAgent     *string `json:"user_agent"`
-	Cookie        *string `json:"cookie"`
-	DisableHTTP2  *bool   `json:"disable_http2"`
-	Crawler       *bool   `json:"crawler"`
-	FetchViaProxy *bool   `json:"fetch_via_proxy"`
-	ProxyURL      *string `json:"proxy_url"`
+	FetchViaCurl         *bool   `json:"fetch_via_curl"`
+	UserAgent            *string `json:"user_agent"`
+	Cookie               *string `json:"cookie"`
+	DisableHTTP2         *bool   `json:"disable_http2"`
+	Crawler              *bool   `json:"crawler"`
+	FetchViaProxy        *bool   `json:"fetch_via_proxy"`
+	ProxyURL             *string `json:"proxy_url"`
+	AllowPrivateNetworks *bool   `json:"allow_private_networks"`
 }
 
 // merge folds other into q, key by key: every key set in other wins.
@@ -96,6 +104,9 @@ func (q *feedQuirks) merge(other feedQuirks) {
 	}
 	if other.ProxyURL != nil {
 		q.ProxyURL = other.ProxyURL
+	}
+	if other.AllowPrivateNetworks != nil {
+		q.AllowPrivateNetworks = other.AllowPrivateNetworks
 	}
 }
 
@@ -303,5 +314,8 @@ func (r *RequestBuilder) applyFeedQuirks(quirks feedQuirks) {
 	}
 	if quirks.ProxyURL != nil {
 		r.feedProxyURL = *quirks.ProxyURL
+	}
+	if quirks.AllowPrivateNetworks != nil {
+		r.allowPrivateNetworks = *quirks.AllowPrivateNetworks
 	}
 }
