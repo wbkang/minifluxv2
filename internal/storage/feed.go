@@ -24,6 +24,12 @@ func (l byStateAndName) Less(i, j int) bool {
 	if l.f[i].Disabled != l.f[j].Disabled {
 		return l.f[j].Disabled
 	}
+	// feeds with unread entries come before fully read feeds
+	iHasUnread := l.f[i].UnreadCount > 0
+	jHasUnread := l.f[j].UnreadCount > 0
+	if iHasUnread != jHasUnread {
+		return iHasUnread
+	}
 	// feeds with parsing errors go last within their enabled/disabled group
 	iHasError := l.f[i].ParsingErrorCount > 0
 	jHasError := l.f[j].ParsingErrorCount > 0
@@ -138,6 +144,7 @@ func (s *Storage) CountAllFeedsWithErrors() (int, error) {
 func (s *Storage) Feeds(userID int64) (model.Feeds, error) {
 	return s.NewFeedQueryBuilder(userID).
 		WithSorting("disabled", "asc").
+		WithSortingExpression("(NOT EXISTS (SELECT 1 FROM entries e WHERE e.feed_id = f.id AND e.user_id = f.user_id AND e.status = 'unread'))", "asc").
 		WithSortingExpression("(f.parsing_error_count > 0)", "asc").
 		WithSorting(model.DefaultFeedSorting, model.DefaultFeedSortingDirection).
 		GetFeeds()
@@ -157,6 +164,7 @@ func (s *Storage) FeedsWithCounters(userID int64) (model.Feeds, error) {
 	return getFeedsSorted(s.NewFeedQueryBuilder(userID).
 		WithCounters().
 		WithSorting("disabled", "asc").
+		WithSortingExpression("(NOT EXISTS (SELECT 1 FROM entries e WHERE e.feed_id = f.id AND e.user_id = f.user_id AND e.status = 'unread'))", "asc").
 		WithSortingExpression("(f.parsing_error_count > 0)", "asc").
 		WithSorting(model.DefaultFeedSorting, model.DefaultFeedSortingDirection))
 }
@@ -176,6 +184,7 @@ func (s *Storage) FeedsByCategoryWithCounters(userID, categoryID int64) (model.F
 		WithCategoryID(categoryID).
 		WithCounters().
 		WithSorting("disabled", "asc").
+		WithSortingExpression("(NOT EXISTS (SELECT 1 FROM entries e WHERE e.feed_id = f.id AND e.user_id = f.user_id AND e.status = 'unread'))", "asc").
 		WithSortingExpression("(f.parsing_error_count > 0)", "asc").
 		WithSorting(model.DefaultFeedSorting, model.DefaultFeedSortingDirection))
 }
