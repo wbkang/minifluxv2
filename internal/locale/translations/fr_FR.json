@@ -501,6 +501,7 @@
         "%d erreurs"
     ],
     "page.feeds.last_check": "Dernière vérification :",
+    "page.feeds.last_post": "Last post:",
     "page.feeds.next_check": "Prochaine vérification :",
     "page.feeds.read_counter": "Nombre d'entrées lues",
     "page.feeds.title": "Abonnements",

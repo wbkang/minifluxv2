@@ -42,6 +42,11 @@
                     <li class="item-meta-info-checked-at">
                         {{ t "page.feeds.last_check" }} <time datetime="{{ isodate .CheckedAt }}" title="{{ isodate .CheckedAt }}">{{ elapsed $.user.Timezone .CheckedAt }}</time>
                     </li>
+                    {{ if not .LatestEntryAt.IsZero }}
+                    <li class="item-meta-info-last-entry-at">
+                        {{ t "page.feeds.last_post" }} <time datetime="{{ isodate .LatestEntryAt }}" title="{{ isodate .LatestEntryAt }}">{{ elapsed $.user.Timezone .LatestEntryAt }}</time>
+                    </li>
+                    {{ end }}
                     {{ $nextCheckDuration := duration .NextCheckAt }}
                     {{ if ne $nextCheckDuration "" }}
                     <li class="item-meta-info-next-check-at">

@@ -501,6 +501,7 @@
         "%d σφάλματα"
     ],
     "page.feeds.last_check": "Τελευταίος έλεγχος:",
+    "page.feeds.last_post": "Last post:",
     "page.feeds.next_check": "Επόμενος έλεγχος:",
     "page.feeds.read_counter": "Αριθμός αναγνωσμένων καταχωρήσεων",
     "page.feeds.title": "Ροές",

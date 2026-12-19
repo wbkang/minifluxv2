@@ -501,6 +501,7 @@
         "%d errors"
     ],
     "page.feeds.last_check": "Last check:",
+    "page.feeds.last_post": "Last post:",
     "page.feeds.next_check": "Next check:",
     "page.feeds.read_counter": "Number of read entries",
     "page.feeds.title": "Feeds",

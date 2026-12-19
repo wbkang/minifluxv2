@@ -507,6 +507,7 @@
         "%d ошибок"
     ],
     "page.feeds.last_check": "Последнее обновление:",
+    "page.feeds.last_post": "Last post:",
     "page.feeds.next_check": "Следующее обновление:",
     "page.feeds.read_counter": "Количество прочитанных статей",
     "page.feeds.title": "Подписки",

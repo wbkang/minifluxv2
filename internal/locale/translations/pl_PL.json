@@ -507,6 +507,7 @@
         "%d błędów"
     ],
     "page.feeds.last_check": "Ostatnia aktualizacja:",
+    "page.feeds.last_post": "Last post:",
     "page.feeds.next_check": "Następna aktualizacja:",
     "page.feeds.read_counter": "Liczba przeczytanych wpisów",
     "page.feeds.title": "Kanały",

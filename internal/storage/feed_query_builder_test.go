@@ -31,3 +31,27 @@ func TestFeedListSortingUsesLowerTitle(t *testing.T) {
 		t.Fatal("Sorting clause must not contain the database-collation title term")
 	}
 }
+
+// TestLatestEntryDatesQuery asserts that the query used for the per-feed
+// newest entry publication date aggregates max(published_at) over the
+// entries of the builder's user, and picks up the category filter with the
+// next positional argument when one is set.
+func TestLatestEntryDatesQuery(t *testing.T) {
+	builder := (&Storage{}).NewFeedQueryBuilder(1).WithCounters()
+
+	query := builder.buildLatestEntryDatesQuery()
+	for _, fragment := range []string{"max(e.published_at)", "e.user_id = $1", "GROUP BY"} {
+		if !strings.Contains(query, fragment) {
+			t.Fatalf("Latest entry dates query is missing %q:\n%s", fragment, query)
+		}
+	}
+	if strings.Contains(query, "category_id") {
+		t.Fatalf("Latest entry dates query must not filter by category without WithCategoryID:\n%s", query)
+	}
+
+	builder.WithCategoryID(42)
+	query = builder.buildLatestEntryDatesQuery()
+	if !strings.Contains(query, "f.category_id = $2") {
+		t.Fatalf("Latest entry dates query must filter by category as $2:\n%s", query)
+	}
+}

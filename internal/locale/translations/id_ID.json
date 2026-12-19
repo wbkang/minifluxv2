@@ -495,6 +495,7 @@
         "%d galat"
     ],
     "page.feeds.last_check": "Terakhir diperiksa:",
+    "page.feeds.last_post": "Last post:",
     "page.feeds.next_check": "Akan diperiksa kembali:",
     "page.feeds.read_counter": "Jumlah entri yang telah dibaca",
     "page.feeds.title": "Umpan",

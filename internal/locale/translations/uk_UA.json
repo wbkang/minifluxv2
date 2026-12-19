@@ -507,6 +507,7 @@
         "%d помилок"
     ],
     "page.feeds.last_check": "Остання перевірка:",
+    "page.feeds.last_post": "Last post:",
     "page.feeds.next_check": "Наступна перевірка:",
     "page.feeds.read_counter": "Кількість прочитаних записів",
     "page.feeds.title": "Стрічки",

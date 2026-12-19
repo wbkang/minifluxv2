@@ -501,6 +501,7 @@
         "%d hatası"
     ],
     "page.feeds.last_check": "Son kontrol:",
+    "page.feeds.last_post": "Last post:",
     "page.feeds.next_check": "Sonraki kontrol:",
     "page.feeds.read_counter": "Okunmuş makalelerin sayısı",
     "page.feeds.title": "Beslemeler",

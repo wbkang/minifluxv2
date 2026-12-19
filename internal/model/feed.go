@@ -75,6 +75,7 @@ type Feed struct {
 	UnreadCount            int           `json:"-"`
 	ReadCount              int           `json:"-"`
 	NumberOfVisibleEntries int           `json:"-"`
+	LatestEntryAt          time.Time     `json:"-"`
 }
 
 type FeedCounters struct {

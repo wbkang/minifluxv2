@@ -501,6 +501,7 @@
         "%d Fehler"
     ],
     "page.feeds.last_check": "Letzte Aktualisierung:",
+    "page.feeds.last_post": "Last post:",
     "page.feeds.next_check": "Nächste Aktualisierung:",
     "page.feeds.read_counter": "Anzahl der gelesenen Artikel",
     "page.feeds.title": "Abonnements",

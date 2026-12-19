@@ -495,6 +495,7 @@
         "%d 錯誤"
     ],
     "page.feeds.last_check": "最後檢查時間：",
+    "page.feeds.last_post": "Last post:",
     "page.feeds.next_check": "下次檢查時間：",
     "page.feeds.read_counter": "已讀文章數",
     "page.feeds.title": "Feeds",

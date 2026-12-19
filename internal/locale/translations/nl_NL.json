@@ -501,6 +501,7 @@
         "%d fouten"
     ],
     "page.feeds.last_check": "Laatste controle:",
+    "page.feeds.last_post": "Last post:",
     "page.feeds.next_check": "Volgende controle:",
     "page.feeds.read_counter": "Aantal gelezen artikelen",
     "page.feeds.title": "Feeds",

@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/lib/pq"
 	"miniflux.app/v2/internal/model"
@@ -16,26 +17,30 @@ import (
 
 // feedQueryBuilder builds a SQL query to fetch feeds.
 type feedQueryBuilder struct {
-	db                *sql.DB
-	args              []any
-	conditions        []string
-	sortExpressions   []string
-	limit             int
-	offset            int
-	withCounters      bool
-	counterJoinFeeds  bool
-	counterArgs       []any
-	counterConditions []string
+	db                    *sql.DB
+	args                  []any
+	conditions            []string
+	sortExpressions       []string
+	limit                 int
+	offset                int
+	withCounters          bool
+	counterJoinFeeds      bool
+	counterArgs           []any
+	counterConditions     []string
+	latestEntryArgs       []any
+	latestEntryConditions []string
 }
 
 // NewFeedQueryBuilder returns a new FeedQueryBuilder.
 func (s *Storage) NewFeedQueryBuilder(userID int64) *feedQueryBuilder {
 	return &feedQueryBuilder{
-		db:                s.db,
-		args:              []any{userID},
-		conditions:        []string{"f.user_id = $1"},
-		counterArgs:       []any{userID, model.EntryStatusRead, model.EntryStatusUnread},
-		counterConditions: []string{"e.user_id = $1", "e.status IN ($2, $3)"},
+		db:                    s.db,
+		args:                  []any{userID},
+		conditions:            []string{"f.user_id = $1"},
+		counterArgs:           []any{userID, model.EntryStatusRead, model.EntryStatusUnread},
+		counterConditions:     []string{"e.user_id = $1", "e.status IN ($2, $3)"},
+		latestEntryArgs:       []any{userID},
+		latestEntryConditions: []string{"e.user_id = $1"},
 	}
 }
 
@@ -47,6 +52,8 @@ func (f *feedQueryBuilder) WithCategoryID(categoryID int64) *feedQueryBuilder {
 		f.counterConditions = append(f.counterConditions, "f.category_id = $"+strconv.Itoa(len(f.counterArgs)+1))
 		f.counterArgs = append(f.counterArgs, categoryID)
 		f.counterJoinFeeds = true
+		f.latestEntryConditions = append(f.latestEntryConditions, "f.category_id = $"+strconv.Itoa(len(f.latestEntryArgs)+1))
+		f.latestEntryArgs = append(f.latestEntryArgs, categoryID)
 	}
 	return f
 }
@@ -225,6 +232,11 @@ func (f *feedQueryBuilder) GetFeeds() (model.Feeds, error) {
 		return nil, err
 	}
 
+	latestEntryDates, err := f.fetchLatestEntryDates()
+	if err != nil {
+		return nil, err
+	}
+
 	rows, err := f.db.Query(query, f.args...)
 	if err != nil {
 		return nil, fmt.Errorf(`store: unable to fetch feeds: %w`, err)
@@ -312,11 +324,65 @@ func (f *feedQueryBuilder) GetFeeds() (model.Feeds, error) {
 		feed.NumberOfVisibleEntries = feed.ReadCount + feed.UnreadCount
 		feed.CheckedAt = timezone.Convert(tz, feed.CheckedAt)
 		feed.NextCheckAt = timezone.Convert(tz, feed.NextCheckAt)
+		if latestAt, found := latestEntryDates[feed.ID]; found {
+			feed.LatestEntryAt = timezone.Convert(tz, latestAt)
+		}
 		feed.Category.UserID = feed.UserID
 		feeds = append(feeds, &feed)
 	}
 
 	return feeds, nil
+}
+
+// buildLatestEntryDatesQuery builds the SQL query returning the newest
+// stored entry publication date per feed.
+func (f *feedQueryBuilder) buildLatestEntryDatesQuery() string {
+	query := `
+		SELECT
+			e.feed_id,
+			max(e.published_at)
+		FROM
+			entries e
+		INNER JOIN
+			feeds f ON f.id = e.feed_id
+		WHERE
+			%s
+		GROUP BY
+			e.feed_id
+	`
+
+	return fmt.Sprintf(query, strings.Join(f.latestEntryConditions, " AND "))
+}
+
+// fetchLatestEntryDates returns the publication date of the newest stored
+// entry of each feed, keyed by feed ID. Like fetchFeedCounter, it runs only
+// when counters were requested. Feeds without stored entries are absent
+// from the returned map.
+func (f *feedQueryBuilder) fetchLatestEntryDates() (map[int64]time.Time, error) {
+	if !f.withCounters {
+		return nil, nil
+	}
+
+	rows, err := f.db.Query(f.buildLatestEntryDatesQuery(), f.latestEntryArgs...)
+	if err != nil {
+		return nil, fmt.Errorf(`store: unable to fetch latest entry dates: %w`, err)
+	}
+	defer rows.Close()
+
+	latestEntryDates := make(map[int64]time.Time)
+	for rows.Next() {
+		var feedID int64
+		var latestAt sql.NullTime
+		if err := rows.Scan(&feedID, &latestAt); err != nil {
+			return nil, fmt.Errorf(`store: unable to fetch latest entry date row: %w`, err)
+		}
+
+		if latestAt.Valid {
+			latestEntryDates[feedID] = latestAt.Time
+		}
+	}
+
+	return latestEntryDates, nil
 }
 
 func (f *feedQueryBuilder) fetchFeedCounter() (unreadCounters map[int64]int, readCounters map[int64]int, err error) {

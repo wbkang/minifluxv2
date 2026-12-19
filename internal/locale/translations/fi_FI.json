@@ -501,6 +501,7 @@
         "%d virhettä"
     ],
     "page.feeds.last_check": "Viimeisin tarkistus:",
+    "page.feeds.last_post": "Last post:",
     "page.feeds.next_check": "Seuraava tarkistus:",
     "page.feeds.read_counter": "Luettujen artikkeleiden määrä",
     "page.feeds.title": "Syötteet",

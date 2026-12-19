@@ -501,6 +501,7 @@
         "%d erros"
     ],
     "page.feeds.last_check": "Última comprobación:",
+    "page.feeds.last_post": "Last post:",
     "page.feeds.next_check": "Próxima comprobación:",
     "page.feeds.read_counter": "Número de entradas lidas",
     "page.feeds.title": "Canles",

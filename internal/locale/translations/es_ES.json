@@ -501,6 +501,7 @@
         "%d errores"
     ],
     "page.feeds.last_check": "Última verificación:",
+    "page.feeds.last_post": "Last post:",
     "page.feeds.next_check": "Próxima verificación:",
     "page.feeds.read_counter": "Número de artículos leídos",
     "page.feeds.title": "Fuentes",
